@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="sv">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><meta name="theme-color" content="#061331">
+<title>The Others Christmas</title>
+<style>/*STYLES*/</style></head>
+<body data-mode="menu">
+<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs>
+<symbol id="play" viewBox="0 0 24 24"><path d="M5 4Q5 1 8 3L21 11Q23 12 21 13L8 21Q5 23 5 20Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="vol" viewBox="0 0 24 24"><path d="M3 9H7L12 4V20L7 15H3ZM16 8Q20 12 16 16M19 4Q27 12 19 20"/></symbol>
+<symbol id="silent" viewBox="0 0 24 24"><path d="M3 9H7L12 4V20L7 15H3ZM16 9L22 15M22 9L16 15"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></symbol>
+<symbol id="map" viewBox="0 0 24 24"><path d="M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22ZM9 2V19M15 5V22"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M7 5V19M17 5V19" stroke-width="4"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 8Q9 5 13 6C17 7 15 11 13 12Q12 13 12 14M12 17v.2"/></symbol>
+<symbol id="forward" viewBox="0 0 24 24"><path d="M8 4L16 12L8 20"/></symbol>
+<symbol id="gift" viewBox="0 0 24 24"><path d="M2 8H22V12H2ZM4 12V21H20V12M12 8V21M12 8Q10 1 6 3T12 8Q14 1 18 3T12 8"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M5 5L19 19M19 5L5 19"/></symbol>
+<symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="13" r="9"/><path d="M10 1H14M12 7V13L16 15"/></symbol>
+<symbol id="bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M14 2L4 14H11L10 22L20 9H13Z"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z"/></symbol>
+</defs></svg>
+<div id="stage"></div>
+<div id="shade"></div>
+<div id="poster"></div><canvas id="flakes"></canvas>
+<!--SCORE-->
+<section id="menu">
+<div class="crest" role="img" aria-label="The Others Christmas"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="actions">
+<button class="main" id="start"><svg><use href="#play"/></svg>Spela</button>
+<button id="downhill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 11 4l5 8 2-3 5 10ZM7 11l3 2 2-2 3 2"/></svg>Pulkabacken</button>
+<button id="hunt" data-action="hunt"><svg><use href="#gift"/></svg>Nissejakten</button>
+<div class="route-row">
+<button id="choose"><svg><use href="#map"/></svg>Välj bana</button>
+<a id="book-meeting" class="meeting-cta" href="https://app.eu.cal.com/klaus-peter-beiersdorf" target="_blank" rel="noopener noreferrer">Boka ett möte <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+</div>
+<button id="learn" class="link"><svg><use href="#help"/></svg>Så spelar du</button><button id="language-settings" class="link" data-action="language"><span id="current-flag" aria-hidden="true">🇬🇧</span>Språkinställningar</button></div>
+</section>
+<div class="creator-credit" lang="en">Built on an idea by <strong>Klaus-Peter Beiersdorf</strong></div>
+<div id="tools">
+<label id="langs"><small>V4.6</small><select id="lang" aria-label="Språk" hidden><option value="sv">Svenska</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option></select></label>
+<button data-action="shop" id="shop">Verkstad</button>
+<button id="sound" class="round" title="Ljud (M)" aria-label="Ljud på eller av"><svg><use href="#vol"/></svg></button>
+<button id="fullscreen" class="round" title="Helskärm (F)" aria-label="Helskärm"><svg><use href="#full"/></svg></button>
+<button id="halt" class="round" title="Pausa (Esc)" aria-label="Pausa"><svg><use href="#pause"/></svg></button>
+</div>
+<section id="picker" hidden>
+<button class="round leave" data-menu aria-label="Tillbaka"><svg><use href="#x"/></svg></button>
+<button id="song" class="link">♫ &nbsp; Musik</button>
+<input type="file" id="track" hidden accept="audio/*">
+<div class="picktop"><div id="picktitle" class="kicker">✦ &nbsp; Välj bana &nbsp; ✦</div><div id="route"></div></div>
+<div class="pickbot"><div id="best"></div><div class="choosebar"><button class="round" id="prev" aria-label="Föregående bana"><svg style="transform:rotate(180deg)"><use href="#forward"/></svg></button><h2 id="city"></h2><button class="round" id="next" aria-label="Nästa bana"><svg><use href="#forward"/></svg></button></div>
+<p id="info"></p><button class="main" id="travel"><svg><use href="#play"/></svg>Starta</button></div>
+</section>
+<section id="hud" hidden>
+<div id="rush" hidden></div><div id="lock" hidden></div><div id="weapon" hidden></div>
+<div id="scorebox"><div class="kicker" id="place"></div><div class="num" id="score">0</div><div id="done"></div><div id="health" aria-label="Slädens skick"></div></div>
+<div id="timer"><svg><use href="#time"/></svg><span id="seconds"></span></div>
+<div id="guide"></div><div id="string" hidden></div>
+<div id="starCount"></div>
+<div id="film"><span></span></div>
+<div id="marker"><span></span><i></i></div><div id="callout"></div>
+<div id="feedback"></div><div id="flash"></div>
+<div id="meters"><div><b id="speed"></b> km/h</div><div><b id="alt"></b> m</div></div>
+<div id="progress"><div id="bar"></div><div id="stops"></div><div id="pilot">✦</div></div>
+<div id="boost"><div><svg><use href="#bolt"/></svg><span id="power">TURBO</span></div><div class="meter"><div id="charge"></div></div></div>
+<button id="cam" aria-label="Växla kamera">Sida</button><button id="surf"  hidden>Norrskenssurf</button><div id="touch"><div id="pad"><span></span></div><button id="chime" aria-label="Ring i bjällran"><svg viewBox="0 0 24 24"><path d="M4 17q2-3 2-8a6 6 0 0 1 12 0q0 5 2 8ZM10 20q2 3 4 0M12 1v2"/></svg></button><button id="fire"><span id="ammo">Snöboll</span><i id="heat"></i></button><button id="slow">Broms</button><button id="fast">Turbo</button><button id="act">Släpp</button></div><div id="trick-buttons"><button id="jump"><span aria-hidden="true">↑</span> Hopp <small>SPACE</small></button><button id="spin"><span aria-hidden="true">↻ 360° / 720°</span><small>A / A A</small></button><button id="flip"><span aria-hidden="true">⤾</span> Backflip <small>S</small></button></div>
+</section>
+<section id="cinematic" hidden><video id="cinema-video" muted playsinline preload="none" hidden aria-hidden="true"></video><div id="victory-crest" class="crest" role="img" aria-label="The Others Christmas"><i></i><i></i><i></i><i></i><i></i></div><div class="cinema-title"><small>THE OTHERS CHRISTMAS</small><h2 id="cinema-title"></h2></div><div class="cinema-sub"><div class="mission-dialogue"><div class="claus-portrait" role="img" aria-label="Head Santa"></div><div class="mission-copy"><div id="cinema-speaker"></div><p id="cinema-caption"></p><strong id="cinema-goal"></strong></div></div><div id="cinema-controls"></div><button id="cinema-skip">Hoppa över</button><div class="cinema-track"><i id="cinema-progress"></i></div></div></section>
+<div id="modal" hidden><div id="dialog"></div></div>
+<div id="wipe"></div><div id="error" hidden></div>
+<script>window.addEventListener('error',function(e){let b=document.getElementById('error');b.hidden=false;b.textContent=e.message});</script>
+<script>/*GAME*/</script>
+<!-- LICENSES -->
+</body></html>

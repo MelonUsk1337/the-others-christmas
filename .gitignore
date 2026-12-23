@@ -1,0 +1,6 @@
+node_modules/
+The-Others-Christmas.html
+.DS_Store
+*.log
+.env
+.env.*
