@@ -9,7 +9,8 @@ body{--winter-sky:url(asset:cover.png)}
 #shade{background:radial-gradient(ellipse at 50% 45%,transparent 44%,#000b263d 80%,#040d2569 100%),linear-gradient(180deg,#020b283d,transparent 17%,transparent 82%,#030f3852);pointer-events:none}
 #flakes,#wipe{pointer-events:none}#wipe{background:#fff7d5;opacity:0;z-index:18}
 #menu{position:fixed;top:48.6%;left:max(19.1vw,calc(50vw - 54vh));transform:translate(-50%,-50%);width:calc(34.8 * var(--u));text-align:center;display:grid;justify-items:center;gap:calc(2.5 * var(--u))}
-.crest{width:100%;aspect-ratio:1672/941;position:relative;background:url(asset:mark.png) center/contain no-repeat;filter:drop-shadow(0 6px 9px #08051cbb);animation:reveal 1.15s cubic-bezier(.12,.77,.13,1.2) both}
+.crest{width:100%;aspect-ratio:1672/941;position:relative;filter:drop-shadow(0 6px 9px #08051cbb);animation:reveal 1.15s cubic-bezier(.12,.77,.13,1.2) both}
+.crest>img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 @keyframes reveal{from{transform:translateY(-13%) scale(.6) rotate(-7deg);opacity:0;filter:brightness(3) blur(4px)}}
 .crest i{display:block;position:absolute;left:11%;top:28%;width:13%;aspect-ratio:1;transform:translate(-50%,-50%);filter:drop-shadow(0 0 7px #ffbf24);animation:spark 3.75s ease-in-out infinite}
 .crest i:before,.crest i:after{content:'';position:absolute;inset:0;background:#fffce6;clip-path:polygon(0 50%,43% 46%,50% 0,56% 45%,100% 50%,56% 55%,50% 100%,45% 56%)}.crest i:after{transform:rotate(45deg) scale(.5)}
@@ -422,10 +423,12 @@ html,body{width:100%;height:100%;height:100dvh;overflow:hidden}
       #020a29 var(--winter-sky) left top/370% auto no-repeat;
     overflow:clip
   }
-  [data-mode="menu"] #menu{display:contents}
+  [data-mode="menu"] #menu{display:contents;transform:none}
   [data-mode="menu"] #menu .crest{
     grid-area:1/1;place-self:center;z-index:1;
-    width:auto;height:96%;max-width:83vw;max-height:46vw
+    width:auto;height:96%;max-width:83vw;max-height:46vw;
+    /* Keep the title at its final scale from the first paint. Only the stars animate. */
+    animation:none;transform:none;filter:none
   }
   [data-mode="menu"] #poster{
     grid-area:2/1;position:relative;inset:auto;display:grid;place-items:center;

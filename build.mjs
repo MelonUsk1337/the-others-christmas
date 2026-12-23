@@ -31,6 +31,7 @@ const out=await build({
 const atlas=read('models/gifts.webp').toString('base64')
 const rendered='.stockings .wrapped-gift{background:url("data:image/webp;base64,'+atlas+'") var(--gx) var(--gy)/1000% 500% no-repeat}.stockings .wrapped-gift>svg{display:none}'
 const css=(txt('src/style.css')+'\n'+txt('src/stockings.css')+'\n'+rendered).replace(/url\(asset:(.*?)\)/g,(_,name)=>'url("data:'+(name.endsWith('woff2')?'font/woff2':name.endsWith('.jpg')?'image/jpeg':'image/png')+';base64,'+read('assets/'+name).toString('base64')+'")');
-const page=txt('shell.html').replace('<!--SCORE-->','').replace('/*STYLES*/',()=>css).replace('/*GAME*/',()=>out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')).replace('LICENSES',()=>['three','carphysics2d','tailfin','lobster','barlow-condensed'].map(x=>txt('assets/'+x+'-LICENSE.txt')).join('\n').replaceAll('--','—'));
+const page=txt('shell.html').replace('src="assets/mark.png"','src="data:image/png;base64,'+read('assets/mark.png').toString('base64')+'"')
+ .replace('<!--SCORE-->','').replace('/*STYLES*/',()=>css).replace('/*GAME*/',()=>out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')).replace('LICENSES',()=>['three','carphysics2d','tailfin','lobster','barlow-condensed'].map(x=>txt('assets/'+x+'-LICENSE.txt')).join('\n').replaceAll('--','—'));
 writeFileSync(process.argv[2]||'The-Others-Christmas.html',page);
 console.log('Built', (Buffer.byteLength(page)/1e6).toFixed(2),'MB,',tracks.filter(Boolean).length,'music,',Object.keys(effects).length,'effects,',Object.values(dialogue).flatMap(Object.keys).length,'voice lines,',Object.keys(videoBank).length,'films,',Object.keys(filmAudio).length,'film soundtracks')

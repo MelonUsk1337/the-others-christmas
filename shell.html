@@ -25,7 +25,7 @@
 <div id="poster"></div><canvas id="flakes"></canvas>
 <!--SCORE-->
 <section id="menu">
-<div class="crest" role="img" aria-label="The Others Christmas"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="crest" role="img" aria-label="The Others Christmas"><img src="assets/mark.png" width="1685" height="933" fetchpriority="high" alt="" draggable="false"><i></i><i></i><i></i><i></i><i></i></div>
 <div class="actions">
 <button class="main" id="start"><svg><use href="#play"/></svg>Spela</button>
 <button id="downhill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 11 4l5 8 2-3 5 10ZM7 11l3 2 2-2 3 2"/></svg>Pulkabacken</button>
@@ -71,10 +71,12 @@
 <div id="boost"><div><svg><use href="#bolt"/></svg><span id="power">TURBO</span></div><div class="meter"><div id="charge"></div></div></div>
 <button id="cam" aria-label="Växla kamera">Sida</button><button id="surf"  hidden>Norrskenssurf</button><div id="touch"><div id="pad"><span></span></div><button id="chime" aria-label="Ring i bjällran"><svg viewBox="0 0 24 24"><path d="M4 17q2-3 2-8a6 6 0 0 1 12 0q0 5 2 8ZM10 20q2 3 4 0M12 1v2"/></svg></button><button id="fire"><span id="ammo">Snöboll</span><i id="heat"></i></button><button id="slow">Broms</button><button id="fast">Turbo</button><button id="act">Släpp</button></div><div id="trick-buttons"><button id="jump"><span aria-hidden="true">↑</span> Hopp <small>SPACE</small></button><button id="spin"><span aria-hidden="true">↻ 360° / 720°</span><small>A / A A</small></button><button id="flip"><span aria-hidden="true">⤾</span> Backflip <small>S</small></button></div>
 </section>
-<section id="cinematic" hidden><video id="cinema-video" muted playsinline preload="none" hidden aria-hidden="true"></video><div id="victory-crest" class="crest" role="img" aria-label="The Others Christmas"><i></i><i></i><i></i><i></i><i></i></div><div class="cinema-title"><small>THE OTHERS CHRISTMAS</small><h2 id="cinema-title"></h2></div><div class="cinema-sub"><div class="mission-dialogue"><div class="claus-portrait" role="img" aria-label="Head Santa"></div><div class="mission-copy"><div id="cinema-speaker"></div><p id="cinema-caption"></p><strong id="cinema-goal"></strong></div></div><div id="cinema-controls"></div><button id="cinema-skip">Hoppa över</button><div class="cinema-track"><i id="cinema-progress"></i></div></div></section>
+<section id="cinematic" hidden><video id="cinema-video" muted playsinline preload="none" hidden aria-hidden="true"></video><div id="victory-crest" class="crest" role="img" aria-label="The Others Christmas"><img width="1685" height="933" alt="" draggable="false"><i></i><i></i><i></i><i></i><i></i></div><div class="cinema-title"><small>THE OTHERS CHRISTMAS</small><h2 id="cinema-title"></h2></div><div class="cinema-sub"><div class="mission-dialogue"><div class="claus-portrait" role="img" aria-label="Head Santa"></div><div class="mission-copy"><div id="cinema-speaker"></div><p id="cinema-caption"></p><strong id="cinema-goal"></strong></div></div><div id="cinema-controls"></div><button id="cinema-skip">Hoppa över</button><div class="cinema-track"><i id="cinema-progress"></i></div></div></section>
 <div id="modal" hidden><div id="dialog"></div></div>
 <div id="wipe"></div><div id="error" hidden></div>
-<script>window.addEventListener('error',function(e){let b=document.getElementById('error');b.hidden=false;b.textContent=e.message});</script>
+<script>
+document.querySelector('#victory-crest img').src=document.querySelector('#menu .crest img').src
+window.addEventListener('error',function(e){let b=document.getElementById('error');b.hidden=false;b.textContent=e.message});</script>
 <script>/*GAME*/</script>
 <!-- LICENSES -->
 </body></html>
