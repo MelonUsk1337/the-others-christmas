@@ -16,6 +16,7 @@ import {initRevenge} from './revenge.js'
 import {forkHint} from './forks.js'
 import {Run,stages,end,clamp,smooth} from './run.js'
 import {Sound} from './audio.js'
+import {gameScreen} from './fullscreen.js'
 import {View} from './view.js'
 import {makeMenu} from './menu.js'
 import {briefing,briefDuration,briefKind,briefVoice,stopBriefVoice} from './briefing.js'
@@ -61,6 +62,29 @@ let mean=17,samples=0,travelTime=0,flightInput=()=>({steer:0,lift:0,boost:0,brak
 const touch=navigator.maxTouchPoints>0||matchMedia('(any-pointer:coarse)').matches||innerWidth<700||innerHeight<510
 document.body.classList.toggle('mobile',touch)
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')document.body.classList.add('mobile')},true)
+const display=gameScreen(document,navigator,q=>matchMedia(q),fullHelp,refreshDisplay)
+function refreshDisplay(){
+  const el=$('fullscreen')
+  el.hidden=!display.visible()
+  el.innerHTML=icon(display.active()?'shrink':'full')
+  el.setAttribute('aria-pressed',String(display.active()))
+  el.setAttribute('aria-label',tr(display.active()?'Lämna helskärm':'Helskärm'))
+  el.setAttribute('title',tr(display.active()?'Lämna helskärm':'Helskärm')+' (F)')
+  if(display.active())hideFullHelp()
+}
+function hideFullHelp(){hidden('screen-tip',true)}
+function fullHelp(mobile){
+  if(modal&&!['paused','help'].includes(modal))return
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+  const tip=$('screen-tip')
+  tip.textContent=tr(!mobile?'Webbläsaren tillåter inte helskärm.':ios?
+    'Öppna i Safari. Välj Dela → Lägg till på hemskärmen. Aktivera Öppna som webbapp om valet visas. Starta spelet från ikonen.':
+    'Öppna spelet i mobilens webbläsare. Välj helskärm eller Lägg till på startskärmen i menyn.')
+  tip.hidden=false
+  clearTimeout(fullHelp.timer)
+  fullHelp.timer=setTimeout(hideFullHelp,14000)
+}
+document.addEventListener('pointerdown',hideFullHelp,true)
 const originals=new Map()
 function locale(code){
   setLanguage(code)
@@ -124,7 +148,7 @@ function ui(){
   document.body.dataset.mode=state
   for(const id of ['poster','flakes'])hidden(id,!m);hidden('menu',state!=='menu')
   hidden('picker',!p);hidden('stage',m);hidden('hud',!f);hidden('halt',!f||run?.mode==='end');hidden('tools',!!modal&&modal!=='help')
-  hidden('fullscreen',f||!document.fullscreenEnabled);hidden('modal',!modal)
+  refreshDisplay();hideFullHelp();hidden('modal',!modal)
   syncFilm()
 }
 function syncFilm(){
@@ -183,7 +207,12 @@ $('cinema-skip').onclick=skipFilm
 for(const [id,kind] of [['jump','jump'],['spin','spin'],['flip','flip']]){
   $(id).onclick=()=>{if(state==='play'&&!paused&&!modal)requestTrick(run?.descent,kind)}
 }
-function popup(kind,html=''){selection.clear();if(kind==='score')scoreSheet=html;modal=kind;$('dialog').innerHTML=translateHTML(html);$('dialog').scrollTop=0;ui()}
+function popup(kind,html=''){
+  selection.clear()
+  if(kind==='score')scoreSheet=html
+  if(kind==='paused'&&display.visible())html+=btn('screen',icon('full')+' Helskärm','link')
+  modal=kind;$('dialog').innerHTML=translateHTML(html);$('dialog').scrollTop=0;ui()
+}
 function clearKeys(){
   cancelThrow();keys.clear();pad.x=pad.y=0;pad.id=null;$('pad').firstElementChild.style.transform=''
 }
@@ -220,7 +249,7 @@ async function load(n,play,solo=false){
   const hunt=hunts&&n==='hunt'
   if(hunt){if(!run?.hunt)normalStage=selected;n=1}
   selected=(n+5)%5;clearKeys();paused=false
-  if(play){sound.start(selected);sound.mute(muted)}else sound.pause(true)
+  if(play){sound.start(selected);sound.mute(muted);display.start()}else sound.pause(true)
   state='busy';popup('busy','<div class="kicker">✦ &nbsp; The Others Christmas &nbsp; ✦</div><h2>'+(solo?'Pulkabacken':stages[selected][0])+'</h2><p>'+(solo?'Letar efter renarna…':'Spänner för renarna…')+'</p>')
   await timeoutFrame();await timeoutFrame()
   try{
@@ -263,7 +292,7 @@ function practice(index=0){
   selected=index
   run=new Run(index,events);run.cur=1;run.clock=performance.now()/1000
   run.buildPost()
-  sound.start(index);sound.mute(muted)
+  sound.start(index);sound.mute(muted);display.start()
   sortUI()
 }
 function exercise(dt){
@@ -356,10 +385,10 @@ function result(){
 }
 function mute(change=true){
   if(change)muted=!muted
-  storage.set('mute',muted);sound.mute(muted);if(muted)stopBriefVoice()
+  storage.set('mute',muted);sound.mute(muted);if(muted)stopBriefVoice();else if(change&&sound.ctx&&!sound.paused)sound.fx('chime')
   $('sound').innerHTML=icon(muted?'silent':'vol');$('sound').setAttribute('aria-pressed',String(muted))
 }
-async function full(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}}
+function full(){return display.toggle()}
 $('sound').onclick=()=>mute();$('fullscreen').onclick=full;$('halt').onclick=()=>pause()
 $('downhill').onclick=()=>load(0,true,true)
 $('start').onclick=()=>load(selected,true);$('choose').onclick=()=>load(selected,false);$('travel').onclick=()=>load(selected,true)
@@ -371,6 +400,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.idx)return load(+b.dataset.idx,false)
   const act=b.dataset.action
   if(!act)return
+  if(act==='screen')return full()
   if(act==='language')return popup('language',languageMenu(locales[lang],btn))
   if(act.startsWith('language-')&&modal==='language'){
     const code=act.slice(9)
@@ -531,7 +561,7 @@ window.addEventListener('keydown',e=>{
   if(e.repeat)return
   if(modal==='garage'){if(c==='Escape')returnFromShop();return}
   if(c==='KeyM')return mute()
-  if(c==='KeyF')return full()
+  if(c==='KeyF'&&display.visible())return full()
   if(finale){if(['Escape','Space','Enter'].includes(c))skipFilm();return}
   if(c==='Escape'||c==='KeyP')return back()
   if(modal==='music'||modal==='busy')return
@@ -557,7 +587,9 @@ window.addEventListener('keydown',e=>{
   if(c==='Space'&&!run.drag)run.press()
 })
 window.addEventListener('keyup',e=>keys.delete(e.code))
-window.addEventListener('resize',()=>{visual.resize();view?.resize()})
+function resizeGame(){visual.resize();view?.resize()}
+window.addEventListener('resize',resizeGame)
+window.visualViewport?.addEventListener('resize',resizeGame)
 window.addEventListener('blur',()=>{releaseController();clearKeys();if(state==='play'&&!paused)pause()})
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&state==='play')pause()

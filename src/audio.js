@@ -1,3 +1,4 @@
+import {mediaSession} from './mobile-audio.js'
 // Original arrangements of traditional Christmas tunes. Each note starts with a
 // diatonic degree (s l t are below the tonic), optionally followed by its length.
 // A slash in the harmony splits a bar. No samples or network requests are needed.
@@ -312,6 +313,7 @@ const cues={
 export class Sound {
   constructor() {
     this.ctx=null;
+    this.mediaSession=mediaSession(globalThis.navigator);
     this.muted=false;
     this.paused=true;
     this.speed=this.air=this.storm=this.boost=0;
@@ -382,7 +384,7 @@ export class Sound {
       this.retry=()=>{
         if(this.ctx&&!this.paused&&!this.muted&&this.ctx.state!=='running')this._resume();
       };
-      for(const type of ['pointerup','keydown'])globalThis.addEventListener?.(type,this.retry,true);
+      for(const type of ['touchend','pointerup','keydown'])globalThis.addEventListener?.(type,this.retry,true);
     }
     this.master=gainNode(c,c.destination,this.muted?0:.91);
     const compressor=c.createDynamicsCompressor();
@@ -445,9 +447,10 @@ export class Sound {
     if(c && c.state!=='running' && c.state!=='closed')c.resume().catch(()=>{});
   }
   start(index=0) {
+    this.mediaSession(!this.muted);
     if(!this.ctx) {
-      try { if(!this._init())return; }
-      catch {this.ctx?.close().catch(()=>{}); this.ctx=null;return;}
+      try { if(!this._init()){this.mediaSession(false);return;} }
+      catch {this.ctx?.close().catch(()=>{}); this.ctx=null;this.mediaSession(false);return;}
     }
     this._resume();
     this._stop();
@@ -525,6 +528,7 @@ export class Sound {
   mute(value) {
     this.muted=!!value;
     if(!this.ctx)return;
+    this.mediaSession(!this.muted&&!this.paused);
     if(!value)this._resume();
     sweep(this.master.gain,value?0:.91,this.ctx.currentTime,.017);
   }
@@ -532,6 +536,7 @@ export class Sound {
     value=!!value;
     if(value===this.paused || !this.ctx || !this.track)return;
     this.paused=value;
+    this.mediaSession(!this.muted&&!this.paused);
     if(value) {
       this.offset=this.origin-this.ctx.currentTime;
       this._stop();
@@ -885,7 +890,8 @@ export class Sound {
     }
   }
   dispose() {
-    if(this.retry)for(const type of ['pointerup','keydown'])globalThis.removeEventListener?.(type,this.retry,true);
+    this.mediaSession(false);
+    if(this.retry)for(const type of ['touchend','pointerup','keydown'])globalThis.removeEventListener?.(type,this.retry,true);
     this.retry=null;
     this.selection++;
     this.edits=[];this.custom=[];this.recording=null;this.recordBus=null;

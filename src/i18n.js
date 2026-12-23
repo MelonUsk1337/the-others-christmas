@@ -3,6 +3,10 @@ import ui from './screens.js'
 export const locales=['sv','en','de','fr']
 export let lang=0
 const rows=[...words,...ui,
+ ['Lämna helskärm','Exit full screen','Vollbild verlassen','Quitter le plein écran'],
+ ['Webbläsaren tillåter inte helskärm.','Full screen is unavailable in this browser.','Dieser Browser erlaubt kein Vollbild.','Ce navigateur ne permet pas le plein écran.'],
+ ['Öppna i Safari. Välj Dela → Lägg till på hemskärmen. Aktivera Öppna som webbapp om valet visas. Starta spelet från ikonen.','Open in Safari. Tap Share → Add to Home Screen. Turn on Open as Web App if shown. Launch the game from its icon.','In Safari öffnen. Teilen → Zum Home-Bildschirm wählen. Falls verfügbar, Als Web-App öffnen aktivieren. Dann über das Symbol starten.','Ouvrez le jeu dans Safari. Touchez Partager → Sur l’écran d’accueil. Activez Ouvrir comme app web si proposé. Lancez le jeu depuis son icône.'],
+ ['Öppna spelet i mobilens webbläsare. Välj helskärm eller Lägg till på startskärmen i menyn.','Open the game in your mobile browser. Try full screen or choose Add to Home screen from the menu.','Öffne das Spiel im Browser deines Handys. Wähle Vollbild oder im Menü Zum Startbildschirm hinzufügen.','Ouvrez le jeu dans le navigateur du téléphone. Essayez le plein écran ou choisissez Ajouter à l’écran d’accueil dans le menu.'],
  ['Handkontroll','Gamepad','Controller','Manette'],
  ['Håll RB och sikta med höger spak. Släpp RB för att kasta.','Hold RB and aim with the right stick. Release RB to throw.','Halte RB und ziele mit dem rechten Stick. Lass RB zum Werfen los.','Maintiens RB et vise avec le stick droit. Relâche RB pour lancer.'],
  ['A Hopp · X ↻ 360° · X X ↻ 720° · Y ⤾ Backflip','A Jump · X ↻ 360° · X X ↻ 720° · Y ⤾ Backflip','A Sprung · X ↻ 360° · X X ↻ 720° · Y ⤾ Rückwärtssalto','A Saut · X ↻ 360° · X X ↻ 720° · Y ⤾ Salto arrière'],
