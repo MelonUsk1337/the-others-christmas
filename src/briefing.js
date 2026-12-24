@@ -10,6 +10,13 @@ const slope={duration:9,title:['Pulkabacken','Sled run','Rodelpiste','Descente e
 const hunt={duration:9,title:['Nissejakten','Elf hunt','Wichteljagd','Chasse au lutin'],beats:[
  [0,['Den elaka nissen har stulit klapparna! Rädda åtta paket.','The naughty elf stole the presents! Rescue eight gifts.','Der freche Wichtel hat die Geschenke gestohlen! Rette acht Pakete.','Le vilain lutin a volé les cadeaux ! Récupère huit cadeaux.']],
  [4,['Flyg genom ringarna, skjut och väj för hans snöbollar.','Fly through the rings, fire and dodge his snowballs.','Fliege durch die Ringe, schieße und weiche seinen Schneebällen aus.','Traverse les anneaux, tire et esquive ses boules de neige.']]]}
+// The campaign shares only the warning, never the standalone eight-gift mission.
+export function parisFlashback(seconds,lang){
+ const title=['Nissen slår till igen','The elf strikes again','Der Wichtel schlägt wieder zu','Le lutin récidive'][lang]
+ const earlier=['Tidigare i Lappland…','Earlier in Lapland…','Zuvor in Lappland…','Plus tôt en Laponie…'][lang]
+ const voiceOffset=seconds-1.6
+ return {title,caption:voiceOffset<0?earlier:hunt.beats[1][1][lang],voiceOffset}
+}
 const schedules=new Map()
 function schedule(run,lang){
  const kind=briefKind(run),key=kind+':'+run.i+':'+lang

@@ -74,6 +74,7 @@ for(const touch of [false,true]){
     },
     pause(){this.paused=true},load(){this.currentTime=0},removeAttribute(k){this[k]=''}
   })
+  Object.defineProperty(video,'duration',{get(){return duration[this.url]}})
   // Reset the clock only when a new source is assigned.
   Object.defineProperty(video,'src',{get(){return this.url},set(url){
     this.url=url;this.currentTime=0;this.ended=false
@@ -266,5 +267,88 @@ for(const touch of [false,true]){
   await frame(123);skip();clean();await push()
   assert.deepEqual(sequence(),[videos.detach,videos.slope])
   assert.deepEqual(soundtracks(),['detach','slope'])
+  leave()
+  // Reach the Paris ambush both after sorting at the fourth stop and
+  // when flying straight past it. No time, position or shots may advance.
+  async function paris(lang,landed=false){
+    reset()
+    get('lang').onchange({target:{value:lang}})
+    if(run.i!==1){
+      get('next').onclick()
+      await frame(5)
+      assert.equal(body.dataset.mode,'picker')
+    }
+    get('travel').onclick()
+    await frame(5)
+    assert.equal(run.i,1)
+    assert(!run.hunt)
+    assert.deepEqual(sequence(),[videos[1]])
+    skip();clean();reset()
+    for(const a of run.list)if(a.s<=1600)a.ok=true
+    run.cur=4
+    Object.assign(run.p,{s:landed?1595:1629.9,y:landed?9:15,x:-6,speed:29,air:1})
+    if(landed){
+      run.mode='lift'
+      run.motion={...run.p,t:0}
+      await frame(74)
+      assert.equal(run.mode,'lift')
+      assert(cinema.hidden)
+    }
+    for(let i=0;i<3&&cinema.hidden;i++)await frame()
+    assert.equal(run.mode,'fly')
+    assert(run.p.s>=1630&&run.p.s<1650)
+    assert(!run.rival.started&&!run.rival.active)
+    assert(cinema.classList.contains('hunt-shot'))
+    assert.deepEqual(sequence(),[videos.hunt])
+    near(video.currentTime,2,'Profile cut')
+    assert.equal(get('cinema-goal').textContent,'')
+    assert(get('cinema-controls').innerHTML.includes('<kbd>'+(touch?'❄':'X')+'</kbd>'))
+    return [run.time,run.p.s,run.clock]
+  }
+  const frozen=()=>[run.time,run.p.s,run.clock]
+  for(const [lang,place] of Object.entries({sv:'Lappland',en:'Lapland',de:'Lappland',fr:'Laponie'})){
+    const snapshot=await paris(lang,lang==='sv'||lang==='de')
+    assert(get('cinema-caption').textContent.includes(place))
+    const start=time
+    await frame(42)
+    assert.equal(voice().length,0)
+    assert.deepEqual(soundtracks(),['hunt'])
+    near(starts[0].offset,2,'Sound effect in-point')
+    for(let i=0;i<fps*8&&!cinema.hidden;i++)await frame()
+    near(time-start,huntSeconds-2,'Paris cut')
+    clean()
+    assert.deepEqual(frozen(),snapshot)
+    assert.equal(voice().length,1)
+    const warning=voice()[0]
+    assert.equal(warning.lang,lang)
+    assert.equal(warning.text,warning.caption)
+    assert(warning.stop-warning.time>=warning.duration)
+    assert.equal(run.rival.counter?.throws??0,0) // Initialized on the first flight step after lift.
+    await frame(30)
+    assert(run.rival.active&&run.time<snapshot[0])
+    await frame(45)
+    assert.equal(run.rival.counter.throws,1)
+    assert.deepEqual(sequence(),[videos.hunt])
+    leave()
+  }
+  const snapshot=await paris('sv')
+  await frame(65)
+  const stopped=video.currentTime
+  press('Escape');await frame(12)
+  assert(video.paused&&cinema.hidden)
+  action('resume');await frame(2)
+  near(video.currentTime,stopped+2*step,'Resume without rewinding')
+  skip();clean()
+  assert.deepEqual(frozen(),snapshot)
+  await frame(30);assert(run.rival.active&&cinema.hidden);leave()
+  for(const fail of ['error','stall']){
+    const snapshot=await paris('en')
+    if(fail==='error')video.onerror()
+    else video.pause()
+    for(let i=0;i<fps*3&&!cinema.hidden;i++)await frame()
+    clean();assert.deepEqual(frozen(),snapshot)
+    await frame(30);assert(run.rival.active&&cinema.hidden);leave()
+  }
+  console.log('PASS Paris flashback, both approaches, 4 languages, synchronized impact, pause, skip, recovery and first throw')
   console.log('PASS',touch?'mobile':'desktop','cinematic controls, skip, campaign and cue timings:',timing.join(', '))
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {filmPlayer,filmDuration,filmKey,filmLeadIn,reunionKey} from './src/film-player.js'
+import {filmPlayer,filmDuration,filmKey,filmLeadIn,reunionKey,prepareCut} from './src/film-player.js'
 
 const bank={0:'lapland',1:'paris',2:'tokyo',3:'manhattan',4:'coast',
   ny:'ice',piranha:'river',detach:'snap',slope:'snow',hunt:'elf',reunited:'valley',finale:'dawn'}
@@ -96,3 +96,31 @@ assert.equal(requests.length,first+2)
 sync('')
 assert(el.hidden && el.paused && !el.src)
 console.log('PASS  Action films, openings, pauses, skip, failures, late playback, cleanup and hitch timing')
+
+// A host without HTTP ranges must still provide a seekable source for the recap.
+const originalFetch=globalThis.fetch
+try{
+  globalThis.fetch=async()=>new Response(new Uint8Array([0,1,2]),{headers:{'Content-Type':'video/mp4'}})
+  assert.equal(prepareCut('data:video/mp4;base64,AA=='),null)
+  const clip=prepareCut('/film-hunt.mp4')
+  await new Promise(resolve=>setImmediate(resolve))
+  assert(clip.src.startsWith('blob:'))
+  const cut={src:clip.src,from:2}
+  el.readyState=0;el.currentTime=0
+  sync('hunt',false,cut)
+  assert.equal(el.src,clip.src)
+  assert.equal(el.currentTime,0)
+  el.onloadedmetadata()
+  assert.equal(el.currentTime,2)
+  requests.at(-1).resolve();await Promise.resolve()
+  el.onended()
+  assert(cut.done)
+  sync('');clip.dispose()
+  assert.equal(clip.src,null)
+  await assert.rejects(originalFetch(cut.src))
+  const late=prepareCut('/film-hunt.mp4')
+  late.dispose()
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(late.src,null)
+}finally{globalThis.fetch=originalFetch}
+console.log('PASS  Local video seek after metadata, release and cancelled prefetch')

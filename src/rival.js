@@ -1,13 +1,14 @@
 import * as T from 'three'
 import {elfSnowView,elfWarning,throwPose,elfScale} from './elf-snowballs.js'
 const {sin,cos,hypot,max}=Math,ease=T.MathUtils.smoothstep
+export const rivalStart=1650
 export function initRival(r){
  const a=r.rings.find(h=>h.s>=1740),b=r.rings.find(h=>h.s>=1840)
  return r.rival={active:false,won:false,x:0,y:0,s:0,bx:a.x*.54,by:a.y,tx:b.x,ty:b.y,ratio:-.82,
    hp:2,hint:'',flash:0,sign:r.i%2?1:-1}
 }
 export function rivalAt(o,s,out){
- const d=s-1650,k=ease(d,112,222)
+ const d=s-rivalStart,k=ease(d,112,222)
  out.s=s+49-.18*d
  out.x=o.bx+(o.tx-o.bx)*k+o.sign*(4.7*sin(d*.042)+1.4*cos(d*.07))*(1-.82*k)
  out.y=o.by+(o.ty-o.by)*k+1.81*sin(d*.079)
@@ -27,7 +28,7 @@ export function hitRival(r){
 export function stepRival(r,dt){
  const a=r.rival,p=r.p
  if(!a)return
- a.active=!a.won&&r.mode==='fly'&&!r.shot&&p.s>=1650&&p.s<1899
+ a.active=!a.won&&r.mode==='fly'&&!r.shot&&p.s>=rivalStart&&p.s<1899
  a.flash=max(0,a.flash-dt)
  a.hint=''
  if(!a.active)return
@@ -157,7 +158,7 @@ export function makeRival(scene,run){
    const d=a.s-r.p.s+15*exit,ouch=a.flash*2.85,duck=(r.combat?.timer||0)*3
    const idle=1-pose.blend
    root.position.set(a.x+exit*a.sign*6,a.y+.15*sin(8*t)*idle+6*exit,-r.p.s-d)
-   root.scale.setScalar(elfScale(d)*(r.hunt?1:ease(r.p.s,1650,1661))*(1-exit))
+   root.scale.setScalar(elfScale(d)*(r.hunt?1:ease(r.p.s,rivalStart,rivalStart+11))*(1-exit))
    body.rotation.set(pose.turn.x+idle*(-.12+.32*duck-ouch*.39),pose.turn.y+idle*.2*sin(t*3)+8*exit,
      pose.turn.z+idle*(.16*sin(t*4)+a.flash*sin(t*46))+exit*7)
    pools.forEach((b,i)=>b.count=fixed[i])

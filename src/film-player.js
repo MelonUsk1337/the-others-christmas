@@ -80,6 +80,24 @@ function soundtrack(video,sound){
   }
 }
 
+// The web host can return the full MP4 even for a byte-range request.
+// Load it once during the approach so the recap can seek locally on Safari.
+export function prepareCut(url){
+  if(!url?.startsWith('/')||!globalThis.URL?.createObjectURL)return null
+  const controller=new AbortController()
+  const clip={src:null,dispose(){
+    controller.abort()
+    if(clip.src)URL.revokeObjectURL(clip.src)
+    clip.src=null
+  }}
+  fetch(url,{signal:controller.signal,credentials:'same-origin'}).then(async response=>{
+    if(!response.ok)return
+    const blob=await response.blob()
+    if(!controller.signal.aborted&&blob.type.startsWith('video/'))clip.src=URL.createObjectURL(blob)
+  }).catch(()=>{}) // A slow or unavailable preload falls back to the original URL.
+  return clip
+}
+
 // Use a single decoding surface per scene. A delayed play() promise can
 // resolve after pause, skip, a new route, or a switch to an action shot.
 export function filmPlayer(video,bank,sound){
@@ -91,11 +109,11 @@ export function filmPlayer(video,bank,sound){
     video.classList.remove('visible')
     video.hidden=true
   }
-  return function sync(request,hold=false){
+  return function sync(request,hold=false,cut=null){
     const next=request&&bank[request]?request:''
     if(key!==next){
       ++version
-      video.onended=video.onerror=null
+      video.onended=video.onerror=video.onloadedmetadata=null
       if(key)video.pause()
       hide()
       key=next
@@ -103,7 +121,16 @@ export function filmPlayer(video,bank,sound){
       if(!key){video.removeAttribute('src');video.load();return}
       video.muted=true
       video.playsInline=true
-      video.src=bank[key]
+      video.src=cut?.src||bank[key]
+      if(cut){
+        // Safari may ignore an early seek. Apply the in-point once on metadata,
+        // before showing the video. A pause must preserve the current frame.
+        const seek=()=>{
+          try{video.currentTime=cut.from}catch{cut.done=true}
+        }
+        if(video.readyState>=1)seek()
+        else video.onloadedmetadata=()=>{video.onloadedmetadata=null;seek()}
+      }
     }
     if(!key||state==='done')return
     if(hold){
@@ -119,6 +146,7 @@ export function filmPlayer(video,bank,sound){
     const finish=()=>{
       if(token!==version || state==='done')return
       state='done'
+      if(cut)cut.done=true
       syncAudio('')
       video.classList.remove('visible')
     }

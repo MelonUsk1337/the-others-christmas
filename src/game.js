@@ -11,7 +11,7 @@ import {handbook} from './how.js'
 import {stockingsUI} from './stockings.js'
 import {readGarage,wares,buy,initWorkshop} from './garage.js'
 import {initWishes} from './wishes.js'
-import {initRival} from './rival.js'
+import {initRival,rivalStart} from './rival.js'
 import {initRevenge} from './revenge.js'
 import {forkHint} from './forks.js'
 import {Run,stages,end,clamp,smooth} from './run.js'
@@ -19,8 +19,8 @@ import {Sound} from './audio.js'
 import {gameScreen} from './fullscreen.js'
 import {View} from './view.js'
 import {makeMenu} from './menu.js'
-import {briefing,briefDuration,briefKind,briefVoice,stopBriefVoice} from './briefing.js'
-import {filmPlayer,filmDuration,filmLeadIn,filmKey,reunionKey} from './film-player.js'
+import {briefing,briefDuration,briefKind,briefVoice,stopBriefVoice,parisFlashback} from './briefing.js'
+import {filmPlayer,filmDuration,filmLeadIn,filmKey,reunionKey,prepareCut} from './film-player.js'
 import {requestTrick,afterBreakaway} from './downhill.js'
 import {languageChoices,languageMenu,controlsGuide,trickKey,briefControls} from './controls.js'
 import {createController,createSelection,aimParcel} from './gamepad.js'
@@ -41,6 +41,33 @@ const films=typeof __VIDEO_BANK__==='undefined'?{}:__VIDEO_BANK__
 const finaleLength=films.finale?10.5:9
 const showFilm=filmPlayer($('cinema-video'),films,sound)
 let showMeet=null,skippedMeet=null,snapPlayed=false
+let flashback=null,elfClip=null
+function releaseElfClip(){
+  elfClip?.dispose();elfClip=null
+}
+function beginFlashback(){
+  // Cross the last roof first, before the next chimney can accept a swipe.
+  // If the player landed, wait until the entire takeoff has finished.
+  const elf=run.rival
+  if(run.i!==1||run.hunt||!elf||elf.introduced||elf.started||elf.won||
+     run.mode!=='fly'||run.p.s<rivalStart-20||run.p.s>=rivalStart||
+     !films.hunt||!$('cinema-video').play)return false
+  elf.introduced=true;oldPhase=run.mode
+  flashback={from:2,elapsed:0,stall:0,done:false,src:elfClip?.src}
+  if(!flashback.src)releaseElfClip()
+  intro=1
+  clearKeys();syncFilm()
+  return true
+}
+function advanceFlashback(dt){
+  const video=$('cinema-video'),cut=flashback
+  const elapsed=Math.max(0,video.currentTime-cut.from)
+  cut.stall=elapsed>cut.elapsed?0:cut.stall+dt
+  cut.elapsed=elapsed
+  if(cut.done||cut.stall>2.5){skipFilm();return}
+  if(video.duration>cut.from)intro=Math.max(.001,1-elapsed/(video.duration-cut.from))
+  syncFilm()
+}
 function filmSeconds(){
   return filmDuration(films,briefKind(run),run.i,briefDuration(run,lang))
 }
@@ -154,17 +181,17 @@ function ui(){
 function syncFilm(){
   const showing=state==='play'&&(intro>0||finale>0)
   const active=showing&&!paused&&!modal&&!document.hidden
-  const elapsed=showing&&intro>0?(1-intro)*filmSeconds():0
+  const elapsed=flashback?flashback.elapsed:showing&&intro>0?(1-intro)*filmSeconds():0
   const kind=briefKind(run)
-  const key=showing?(finale?'finale':filmKey(films,kind,run.i,elapsed)):''
+  const key=showing?(finale?'finale':flashback?'hunt':filmKey(films,kind,run.i,elapsed)):''
   hidden('cinematic',!active)
   $('cinematic').classList.toggle('widescreen',!!key)
-  const hasAudio=showFilm(key,!active)
+  const hasAudio=showFilm(key,!active,flashback)
   // Keep the entire throw in frame. Restore the mission card at the actual
   // end of playback, including the fallback when the device rejects play().
   const huntFilm=active&&key==='hunt'
   $('cinematic').classList.toggle('hunt-film',huntFilm)
-  $('cinematic').classList.toggle('hunt-shot',huntFilm&&(elapsed<.3||$('cinema-video').classList.contains('visible')))
+  $('cinematic').classList.toggle('hunt-shot',huntFilm&&(!!flashback||elapsed<.3||$('cinema-video').classList.contains('visible')))
   syncReunion();sound.duck(active&&!muted)
   const logoProgress=active&&finale>0?Math.max(0,Math.min(1,(finaleLength-finale-6.90)/1.14)):0
   $('cinematic').style.setProperty('--victory',String(logoProgress*logoProgress*(3-2*logoProgress)))
@@ -181,6 +208,17 @@ function syncFilm(){
   if(active){
     $('cinema-skip').textContent=tr('Hoppa över')
     $('cinema-progress').style.width=(1-intro)*100+'%'
+    if(flashback){
+      const {title,caption,voiceOffset}=parisFlashback(elapsed,lang)
+      $('cinema-title').textContent=title
+      $('cinema-caption').textContent=caption
+      $('cinema-goal').textContent=''
+      const keycap=touch&&!controller.active?'❄':'X'
+      const hint='<span><kbd>'+keycap+'</kbd>'+tr('Skjut snöbollar')+'</span>'
+      if(filmCache!==hint){$('cinema-controls').innerHTML=hint;filmCache=hint}
+      if(voiceOffset>=0)briefVoice(caption,locales[lang],muted,sound,voiceOffset)
+      return
+    }
     if(key==='detach'){
       const snap=elapsed-1.65
       $('cinema-caption').textContent=snap>=0?['Draglinan brister!','The towline snaps!','Die Zugleine reißt!','La corde casse !'][lang]:''
@@ -202,7 +240,14 @@ function syncFilm(){
     briefVoice(caption,locales[lang],muted,sound,voiceOffset)
   }
 }
-function skipFilm(){if(finale){finale=0;syncFilm();result();return}if(!intro)return;intro=0;stopBriefVoice();clearKeys();syncFilm();wipe()}
+function skipFilm(){
+  if(finale){finale=0;syncFilm();result();return}
+  if(!intro)return
+  const returning=!!flashback
+  intro=0;flashback=null;stopBriefVoice();clearKeys();syncFilm()
+  if(returning){releaseElfClip();updateHUD()}
+  else wipe()
+}
 $('cinema-skip').onclick=skipFilm
 for(const [id,kind] of [['jump','jump'],['spin','spin'],['flip','flip']]){
   $(id).onclick=()=>{if(state==='play'&&!paused&&!modal)requestTrick(run?.descent,kind)}
@@ -217,9 +262,10 @@ function clearKeys(){
   cancelThrow();keys.clear();pad.x=pad.y=0;pad.id=null;$('pad').firstElementChild.style.transform=''
 }
 function home(){
-  stopBriefVoice();intro=0;finale=0;
+  stopBriefVoice();intro=0;finale=0;flashback=null
   if(hunts&&run?.hunt)selected=normalStage
   serial++;state='menu';paused=false;clearKeys();sound.pause(true);popup('');wipe()
+  releaseElfClip()
 }
 function showHelp(){
   popup('help','<h2>Så spelar du</h2>'+(controller.active?controlsGuide(null,false,true):'')+handbook.map(row=>'<p>'+row[lang]+'</p>').join('')+'<p>WASD · ↑ ↓ ← → &nbsp; X · Skjut &nbsp; Z · Broms &nbsp; N · Magi &nbsp; C · Sida &nbsp; J · Bjällra &nbsp; SKIFT · Turbo &nbsp; MELLANSLAG · Snabbkast</p><div class="row">'+btn('close','Tillbaka')+(onlyRally?'':btn('practice','Öva sortering'))+btn('start','Spela','main')+'</div>')
@@ -245,12 +291,13 @@ function selectUI(){
 }
 const timeoutFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 async function load(n,play,solo=false){
-  stopBriefVoice();filmCache='';intro=0;finale=0;finaleBurst=-1;skippedMeet=null;const job=++serial
+  stopBriefVoice();filmCache='';intro=0;finale=0;finaleBurst=-1;skippedMeet=null;flashback=null;const job=++serial
   const hunt=hunts&&n==='hunt'
   if(hunt){if(!run?.hunt)normalStage=selected;n=1}
   selected=(n+5)%5;clearKeys();paused=false
   if(play){sound.start(selected);sound.mute(muted);display.start()}else sound.pause(true)
   state='busy';popup('busy','<div class="kicker">✦ &nbsp; The Others Christmas &nbsp; ✦</div><h2>'+(solo?'Pulkabacken':stages[selected][0])+'</h2><p>'+(solo?'Letar efter renarna…':'Spänner för renarna…')+'</p>')
+  releaseElfClip()
   await timeoutFrame();await timeoutFrame()
   try{
     if(!view)view=new View($('stage'))
@@ -365,6 +412,7 @@ function replay(){
   return bank+(hint?'<p>'+hint+'</p>':'')+'<div class="row">'+btn('start',miss?'Rädda klapparna':'Spela igen',run.won&&!run.road?'':'main')
 }
 function result(){
+  releaseElfClip()
   sound.pause(true);clearKeys()
   if(hunts&&run.hunt)return popup('score',huntResult(run,storage,btn,fmt))
   if(run.solo){
@@ -811,6 +859,8 @@ function step(now){
     if(finale>0){view.draw(run,clock,dt,false,0,t);syncFilm()}else{syncFilm();result()}return
   }
   if(run.mode==='end')return
+  // The cut uses the media clock. Freeze the race, including its chase camera.
+  if(flashback){advanceFlashback(raw);return}
   clock+=dt
   const play=state==='play'
   if(play){
@@ -822,8 +872,10 @@ function step(now){
         left=0;processParcel(dt)
       }
       while(left>0){
-        const h=Math.min(left,1/120);run.update(h,input);left-=h
+        const h=Math.min(left,1/120),before=run.p.s;run.update(h,input);left-=h
         if(run.mode==='end'||(run.descent&&briefMode!=='slope'))break
+        if(run.i===1&&!run.hunt&&before<900&&run.p.s>=900)elfClip=prepareCut(films.hunt)
+        if(beginFlashback())return
       }
       if(run.mode==='sort'){sortUI()}else if(modal==='sort'){popup('');grid=-1;parcelFlight=null}
       if(oldPhase!==run.mode){if(oldPhase)clearKeys();oldPhase=run.mode}
